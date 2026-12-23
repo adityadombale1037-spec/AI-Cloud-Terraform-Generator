@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AI Cloud Terraform Generator</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+
+    <header>
+        <h1>☁️ AI Cloud Terraform Generator</h1>
+        <p>Convert Cloud Architecture Diagrams into Terraform Code</p>
+    </header>
+
+    <main>
+
+        <section class="upload-box">
+
+            <h2>Upload Architecture Diagram</h2>
+
+            <p>Upload your AWS architecture diagram to get started.</p>
+
+            <form action="/upload" method="POST" enctype="multipart/form-data">
+
+                <input
+                    type="file"
+                    name="diagram"
+                    accept=".png,.jpg,.jpeg,.webp"
+                    required
+                >
+
+                <br><br>
+
+                <label>AWS Region</label>
+
+                <select name="region">
+                    <option value="ap-south-1">Mumbai (ap-south-1)</option>
+                    <option value="us-east-1">US East (us-east-1)</option>
+                    <option value="us-west-2">US West (us-west-2)</option>
+                </select>
+
+                <br><br>
+
+                <label>Monthly Budget (USD)</label>
+
+                <input
+                    type="number"
+                    name="budget"
+                    placeholder="Enter your budget"
+                    min="1"
+                    required
+                >
+
+                <br><br>
+
+                <button type="submit">Upload Diagram</button>
+
+            </form>
+
+            {% if message %}
+                <p class="message">{{ message }}</p>
+            {% endif %}
+
+        </section>
+
+        <h2>Project Features</h2>
+
+        <section class="features">
+
+            <div class="card">
+                <h3>🤖 AI Detection</h3>
+                <p>Identify AWS services from architecture diagrams.</p>
+            </div>
+
+            <div class="card">
+                <h3>⚙️ Terraform Generator</h3>
+                <p>Automatically generate Terraform configuration.</p>
+            </div>
+
+            <div class="card">
+                <h3>💰 Cost Estimator</h3>
+                <p>Estimate the monthly cloud infrastructure cost.</p>
+            </div>
+
+            <div class="card">
+                <h3>🔒 Security Analysis</h3>
+                <p>Identify potential cloud security issues.</p>
+            </div>
+
+        </section>
+
+    </main>
+
+    <script src="/static/script.js"></script>
+
+</body>
+</html>
