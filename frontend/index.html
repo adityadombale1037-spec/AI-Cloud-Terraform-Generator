@@ -1,97 +1,373 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
+
 <head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>AI Cloud Terraform Generator</title>
+
     <link rel="stylesheet" href="/static/style.css">
+
 </head>
 
 <body>
 
-    <header>
-        <h1>☁️ AI Cloud Terraform Generator</h1>
-        <p>Convert Cloud Architecture Diagrams into Terraform Code</p>
-    </header>
+<header>
 
-    <main>
+    <h1>☁️ AI Cloud Terraform Generator</h1>
 
-        <section class="upload-box">
+    <p>Convert Cloud Architecture Diagrams into Terraform Code</p>
 
-            <h2>Upload Architecture Diagram</h2>
+</header>
 
-            <p>Upload your AWS architecture diagram to get started.</p>
 
-            <form action="/upload" method="POST" enctype="multipart/form-data">
+<main>
 
-                <input
-                    type="file"
-                    name="diagram"
-                    accept=".png,.jpg,.jpeg,.webp"
-                    required
-                >
+    <!-- IMAGE UPLOAD -->
 
-                <br><br>
+    <section class="upload-box">
 
-                <label>AWS Region</label>
+        <h2>📤 Upload Architecture Diagram</h2>
 
-                <select name="region">
-                    <option value="ap-south-1">Mumbai (ap-south-1)</option>
-                    <option value="us-east-1">US East (us-east-1)</option>
-                    <option value="us-west-2">US West (us-west-2)</option>
-                </select>
+        <p>Upload your AWS architecture diagram.</p>
 
-                <br><br>
+        <form action="/upload"
+              method="POST"
+              enctype="multipart/form-data">
 
-                <label>Monthly Budget (USD)</label>
+            <input
+                type="file"
+                name="diagram"
+                accept=".png,.jpg,.jpeg,.webp"
+                required
+            >
 
-                <input
-                    type="number"
-                    name="budget"
-                    placeholder="Enter your budget"
-                    min="1"
-                    required
-                >
+            <br><br>
 
-                <br><br>
+            <label>AWS Region</label>
 
-                <button type="submit">Upload Diagram</button>
+            <select name="region">
 
-            </form>
+                <option value="ap-south-1">Mumbai</option>
 
-            {% if message %}
-                <p class="message">{{ message }}</p>
-            {% endif %}
+                <option value="us-east-1">US East</option>
 
-        </section>
+                <option value="us-west-2">US West</option>
 
-        <h2>Project Features</h2>
+            </select>
 
-        <section class="features">
+            <br><br>
 
-            <div class="card">
-                <h3>🤖 AI Detection</h3>
-                <p>Identify AWS services from architecture diagrams.</p>
+            <button type="submit">Upload Diagram</button>
+
+        </form>
+
+        {% if message %}
+
+            <p class="message">{{ message }}</p>
+
+        {% endif %}
+
+    </section>
+
+
+    <!-- COST ESTIMATOR -->
+
+    <section class="upload-box">
+
+        <h2>💰 AWS Cost Estimator</h2>
+
+        <p>Calculate estimated monthly AWS infrastructure cost.</p>
+
+        <form action="/estimate" method="POST">
+
+            <label>AWS Region</label>
+
+            <select name="region">
+
+                <option value="ap-south-1">Mumbai</option>
+
+                <option value="us-east-1">US East</option>
+
+                <option value="us-west-2">US West</option>
+
+            </select>
+
+            <br><br>
+
+            <label>Monthly Budget (INR)</label>
+
+            <input
+                type="number"
+                name="budget"
+                min="1"
+                step="0.01"
+                placeholder="Enter budget in INR"
+                required
+            >
+
+            <br><br>
+
+            <button type="submit">Calculate Monthly Cost</button>
+
+        </form>
+
+        {% if error %}
+
+            <p class="message">⚠️ {{ error }}</p>
+
+        {% endif %}
+
+
+        {% if cost_result %}
+
+            <div class="cost-result">
+
+                <h3>Cost Estimation Results</h3>
+
+                <p>
+                    <strong>AWS Region:</strong>
+                    {{ cost_result.region }}
+                </p>
+
+                <table border="1" cellpadding="10">
+
+                    <tr>
+                        <th>Service</th>
+                        <th>Monthly Cost (USD)</th>
+                    </tr>
+
+                    {% for item in cost_result.cost_breakdown %}
+
+                        <tr>
+
+                            <td>{{ item.name }}</td>
+
+                            <td>
+                                ${{ "%.4f"|format(item.monthly_cost_usd) }}
+                            </td>
+
+                        </tr>
+
+                    {% endfor %}
+
+                </table>
+
+                <h3>
+                    Total Monthly Cost:
+                    ${{ "%.2f"|format(cost_result.total_monthly_cost_usd) }}
+                </h3>
+
+                <h3>
+                    Estimated Cost in INR:
+                    ₹{{ "%.2f"|format(cost_result.total_monthly_cost_inr) }}
+                </h3>
+
+                <h3>
+                    Your Budget:
+                    ₹{{ "%.2f"|format(cost_result.budget_inr) }}
+                </h3>
+
+                {% if cost_result.budget_status == "Within Budget" %}
+
+                    <p class="message">
+                        ✅ Your architecture is within budget!
+                    </p>
+
+                {% else %}
+
+                    <p class="message">
+                        ⚠️ Your estimated cost exceeds your budget!
+                    </p>
+
+                {% endif %}
+
+                <h3>Pricing Assumptions</h3>
+
+                <ul>
+
+                    {% for assumption in cost_result.assumptions %}
+
+                        <li>{{ assumption }}</li>
+
+                    {% endfor %}
+
+                </ul>
+
+                <p>
+                    <small>
+                        Illustrative estimates, not live AWS prices.
+                    </small>
+                </p>
+
             </div>
 
-            <div class="card">
-                <h3>⚙️ Terraform Generator</h3>
-                <p>Automatically generate Terraform configuration.</p>
+        {% endif %}
+
+    </section>
+
+
+    <!-- SECURITY ANALYZER -->
+
+    <section class="upload-box">
+
+        <h2>🔐 AWS Security Analyzer</h2>
+
+        <p>
+            Analyze AWS architecture for potential security risks.
+        </p>
+
+        <form action="/security" method="POST">
+
+            <button type="submit">
+                Analyze Security
+            </button>
+
+        </form>
+
+        {% if security_error %}
+
+            <p class="message">
+                ⚠️ {{ security_error }}
+            </p>
+
+        {% endif %}
+
+
+        {% if security_result %}
+
+            <div class="security-result">
+
+                <h3>Security Analysis Report</h3>
+
+                <h2>
+                    Overall Risk:
+                    {{ security_result.overall_risk }}
+                </h2>
+
+                <p>
+                    Resources Checked:
+                    {{ security_result.checked_resources }}
+                </p>
+
+                <p>
+                    Total Security Issues:
+                    {{ security_result.total_issues }}
+                </p>
+
+                <p>
+                    🔴 High Risks:
+                    {{ security_result.high_risks }}
+                </p>
+
+                <p>
+                    🟡 Medium Risks:
+                    {{ security_result.medium_risks }}
+                </p>
+
+                <p>
+                    🟢 Low Risks:
+                    {{ security_result.low_risks }}
+                </p>
+
+                <h3>Detected Security Issues</h3>
+
+                {% for issue in security_result.security_issues %}
+
+                    <div class="card">
+
+                        <h4>{{ issue.service }}: {{ issue.resource }}</h4>
+
+                        <p>
+                            <strong>Risk:</strong>
+                            {{ issue.risk }}
+                        </p>
+
+                        <p>
+                            <strong>Issue:</strong>
+                            {{ issue.issue }}
+                        </p>
+
+                        <p>
+                            <strong>Recommendation:</strong>
+                            {{ issue.recommendation }}
+                        </p>
+
+                    </div>
+
+                {% endfor %}
+
+                <h3>Security Recommendations</h3>
+
+                <ul>
+
+                    {% for recommendation in security_result.recommendations %}
+
+                        <li>{{ recommendation }}</li>
+
+                    {% endfor %}
+
+                </ul>
+
+                <p>
+                    <strong>Status:</strong>
+                    {{ security_result.status }}
+                </p>
+
             </div>
 
-            <div class="card">
-                <h3>💰 Cost Estimator</h3>
-                <p>Estimate the monthly cloud infrastructure cost.</p>
-            </div>
+        {% endif %}
 
-            <div class="card">
-                <h3>🔒 Security Analysis</h3>
-                <p>Identify potential cloud security issues.</p>
-            </div>
+    </section>
 
-        </section>
 
-    </main>
+    <!-- PROJECT FEATURES -->
 
-    <script src="/static/script.js"></script>
+    <h2>Project Features</h2>
+
+    <section class="features">
+
+        <div class="card">
+
+            <h3>🤖 AI Detection</h3>
+
+            <p>Identify AWS services from architecture diagrams.</p>
+
+        </div>
+
+        <div class="card">
+
+            <h3>⚙️ Terraform Generator</h3>
+
+            <p>Generate Terraform infrastructure configuration.</p>
+
+        </div>
+
+        <div class="card">
+
+            <h3>💰 Cost Estimator</h3>
+
+            <p>Estimate monthly AWS infrastructure costs.</p>
+
+        </div>
+
+        <div class="card">
+
+            <h3>🔒 Security Analysis</h3>
+
+            <p>Identify potential cloud security issues.</p>
+
+        </div>
+
+    </section>
+
+</main>
+
+<script src="/static/script.js"></script>
 
 </body>
+
 </html>
