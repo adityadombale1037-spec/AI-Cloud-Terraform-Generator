@@ -1,128 +1,272 @@
-<!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="en">
 
 <head>
-
     <meta charset="UTF-8">
-
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>AI Cloud Terraform Generator</title>
 
-    <link rel="stylesheet" href="/static/style.css">
-
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 
 <body>
 
-<header>
+    <!-- HEADER -->
+    <header>
+        <h1>☁️ AI Cloud Terraform Generator</h1>
+        <p>Convert Cloud Architecture Diagrams into Terraform Code</p>
+    </header>
 
-    <h1>☁️ AI Cloud Terraform Generator</h1>
+    <main>
 
-    <p>Convert Cloud Architecture Diagrams into Terraform Code</p>
+        <!-- AI ARCHITECTURE DETECTION -->
+        <section class="upload-box">
 
-</header>
+            <h2>📤 AI Architecture Detection</h2>
+
+            <p>Upload your AWS architecture diagram for analysis.</p>
+
+            <form action="{{ url_for('analyze') }}"
+                  method="POST"
+                  enctype="multipart/form-data">
+
+                <label for="diagram">Architecture Diagram</label>
+
+                <input
+                    type="file"
+                    id="diagram"
+                    name="diagram"
+                    accept=".png,.jpg,.jpeg,.webp"
+                    required
+                >
+
+                <br><br>
+
+                <label for="architecture-region">AWS Region</label>
+
+                <select id="architecture-region" name="region" required>
+                    <option value="ap-south-1">Mumbai (ap-south-1)</option>
+                    <option value="us-east-1">US East (us-east-1)</option>
+                    <option value="us-west-2">US West (us-west-2)</option>
+                </select>
+
+                <br><br>
+
+                <button type="submit">
+                    🔍 Analyze Architecture
+                </button>
+
+            </form>
+
+            {% if message %}
+                <p class="message">{{ message }}</p>
+            {% endif %}
+
+        </section>
 
 
-<main>
+        <!-- DETECTED ARCHITECTURE -->
+        {% if architecture %}
 
-    <!-- IMAGE UPLOAD -->
+        <section class="upload-box">
 
-    <section class="upload-box">
+            <h2>🔍 Detected AWS Architecture</h2>
 
-        <h2>📤 Upload Architecture Diagram</h2>
+            <p>
+                <strong>Region:</strong>
+                {{ architecture.region }}
+            </p>
 
-        <p>Upload your AWS architecture diagram.</p>
+            <p>
+                <strong>Analysis Mode:</strong>
+                {{ architecture.analysis_mode }}
+            </p>
 
-        <form action="/upload"
-              method="POST"
-              enctype="multipart/form-data">
+            {% if architecture.message %}
+                <p>{{ architecture.message }}</p>
+            {% endif %}
 
-            <input
-                type="file"
-                name="diagram"
-                accept=".png,.jpg,.jpeg,.webp"
-                required
-            >
+            <h3>Detected Resources</h3>
 
-            <br><br>
+            {% if architecture.resources %}
 
-            <label>AWS Region</label>
+            <div style="overflow-x: auto;">
 
-            <select name="region">
+                <table border="1" cellpadding="10">
 
-                <option value="ap-south-1">Mumbai</option>
+                    <thead>
+                        <tr>
+                            <th>Sr. No.</th>
+                            <th>AWS Service</th>
+                            <th>Resource Name</th>
+                        </tr>
+                    </thead>
 
-                <option value="us-east-1">US East</option>
+                    <tbody>
 
-                <option value="us-west-2">US West</option>
+                        {% for resource in architecture.resources %}
 
-            </select>
+                        <tr>
+                            <td>{{ loop.index }}</td>
+                            <td>{{ resource.service | upper }}</td>
+                            <td>{{ resource.name }}</td>
+                        </tr>
 
-            <br><br>
+                        {% endfor %}
 
-            <button type="submit">Upload Diagram</button>
+                    </tbody>
 
-        </form>
+                </table>
 
-        {% if message %}
+            </div>
 
-            <p class="message">{{ message }}</p>
+            {% else %}
+
+                <p>No AWS resources detected.</p>
+
+            {% endif %}
+
+
+            <!-- SERVICE CONNECTIONS -->
+            <h3>Service Connections</h3>
+
+            {% if architecture.connections %}
+
+            <div style="overflow-x: auto;">
+
+                <table border="1" cellpadding="10">
+
+                    <thead>
+                        <tr>
+                            <th>Source</th>
+                            <th>Target</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for connection in architecture.connections %}
+
+                        <tr>
+                            <td>{{ connection.source }}</td>
+                            <td>{{ connection.target }}</td>
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            {% else %}
+
+                <p>No connections detected.</p>
+
+            {% endif %}
+
+
+            <!-- TERRAFORM GENERATION -->
+            {% if architecture.resources %}
+
+            <form action="{{ url_for('generate') }}" method="POST">
+
+                <br>
+
+                <button type="submit">
+                    ⚙️ Generate Terraform Code
+                </button>
+
+            </form>
+
+            {% endif %}
+
+        </section>
 
         {% endif %}
 
-    </section>
 
+        <!-- TERRAFORM CODE PREVIEW -->
+        {% if generated_code %}
 
-    <!-- COST ESTIMATOR -->
+        <section class="upload-box">
 
-    <section class="upload-box">
+            <h2>📄 Generated Terraform Code</h2>
 
-        <h2>💰 AWS Cost Estimator</h2>
+            <p>Your Terraform configuration is ready.</p>
 
-        <p>Calculate estimated monthly AWS infrastructure cost.</p>
-
-        <form action="/estimate" method="POST">
-
-            <label>AWS Region</label>
-
-            <select name="region">
-
-                <option value="ap-south-1">Mumbai</option>
-
-                <option value="us-east-1">US East</option>
-
-                <option value="us-west-2">US West</option>
-
-            </select>
+            <textarea
+                id="terraform-code"
+                rows="25"
+                style="width: 100%; box-sizing: border-box; font-family: monospace;"
+                readonly
+            >{{ generated_code }}</textarea>
 
             <br><br>
 
-            <label>Monthly Budget (INR)</label>
+            <button type="button" onclick="copyTerraformCode()">
+                📋 Copy Terraform Code
+            </button>
 
-            <input
-                type="number"
-                name="budget"
-                min="1"
-                step="0.01"
-                placeholder="Enter budget in INR"
-                required
-            >
+            <a href="{{ url_for('download_terraform') }}">
+                <button type="button">
+                    ⬇️ Download main.tf
+                </button>
+            </a>
 
-            <br><br>
-
-            <button type="submit">Calculate Monthly Cost</button>
-
-        </form>
-
-        {% if error %}
-
-            <p class="message">⚠️ {{ error }}</p>
+        </section>
 
         {% endif %}
 
 
-        {% if cost_result %}
+        <!-- AWS COST ESTIMATOR -->
+        <section class="upload-box">
+
+            <h2>💰 AWS Cost Estimator</h2>
+
+            <p>Calculate estimated monthly AWS infrastructure cost.</p>
+
+            <form action="{{ url_for('estimate') }}" method="POST">
+
+                <label for="cost-region">AWS Region</label>
+
+                <select id="cost-region" name="region" required>
+                    <option value="ap-south-1">Mumbai</option>
+                    <option value="us-east-1">US East</option>
+                    <option value="us-west-2">US West</option>
+                </select>
+
+                <br><br>
+
+                <label for="budget">Monthly Budget (INR)</label>
+
+                <input
+                    type="number"
+                    id="budget"
+                    name="budget"
+                    min="1"
+                    step="0.01"
+                    placeholder="Enter budget in INR"
+                    required
+                >
+
+                <br><br>
+
+                <button type="submit">
+                    💰 Calculate Monthly Cost
+                </button>
+
+            </form>
+
+            {% if error %}
+                <p class="message">⚠️ {{ error }}</p>
+            {% endif %}
+
+
+            <!-- COST RESULTS -->
+            {% if cost_result %}
 
             <div class="cost-result">
 
@@ -133,28 +277,35 @@
                     {{ cost_result.region }}
                 </p>
 
-                <table border="1" cellpadding="10">
+                <div style="overflow-x: auto;">
 
-                    <tr>
-                        <th>Service</th>
-                        <th>Monthly Cost (USD)</th>
-                    </tr>
+                    <table border="1" cellpadding="10">
 
-                    {% for item in cost_result.cost_breakdown %}
+                        <thead>
+                            <tr>
+                                <th>Service</th>
+                                <th>Monthly Cost (USD)</th>
+                            </tr>
+                        </thead>
 
-                        <tr>
+                        <tbody>
 
-                            <td>{{ item.name }}</td>
+                            {% for item in cost_result.cost_breakdown %}
 
-                            <td>
-                                ${{ "%.4f"|format(item.monthly_cost_usd) }}
-                            </td>
+                            <tr>
+                                <td>{{ item.name }}</td>
+                                <td>
+                                    ${{ "%.4f"|format(item.monthly_cost_usd) }}
+                                </td>
+                            </tr>
 
-                        </tr>
+                            {% endfor %}
 
-                    {% endfor %}
+                        </tbody>
 
-                </table>
+                    </table>
+
+                </div>
 
                 <h3>
                     Total Monthly Cost:
@@ -171,21 +322,14 @@
                     ₹{{ "%.2f"|format(cost_result.budget_inr) }}
                 </h3>
 
-                {% if cost_result.budget_status == "Within Budget" %}
-
-                    <p class="message">
-                        ✅ Your architecture is within budget!
-                    </p>
-
-                {% else %}
-
-                    <p class="message">
-                        ⚠️ Your estimated cost exceeds your budget!
-                    </p>
-
-                {% endif %}
+                <p>
+                    <strong>Budget Status:</strong>
+                    {{ cost_result.budget_status }}
+                </p>
 
                 <h3>Pricing Assumptions</h3>
+
+                {% if cost_result.assumptions %}
 
                 <ul>
 
@@ -197,47 +341,42 @@
 
                 </ul>
 
-                <p>
-                    <small>
-                        Illustrative estimates, not live AWS prices.
-                    </small>
-                </p>
+                {% endif %}
+
+                <small>
+                    Note: These are illustrative estimates,
+                    not live AWS prices.
+                </small>
 
             </div>
 
-        {% endif %}
+            {% endif %}
 
-    </section>
-
-
-    <!-- SECURITY ANALYZER -->
-
-    <section class="upload-box">
-
-        <h2>🔐 AWS Security Analyzer</h2>
-
-        <p>
-            Analyze AWS architecture for potential security risks.
-        </p>
-
-        <form action="/security" method="POST">
-
-            <button type="submit">
-                Analyze Security
-            </button>
-
-        </form>
-
-        {% if security_error %}
-
-            <p class="message">
-                ⚠️ {{ security_error }}
-            </p>
-
-        {% endif %}
+        </section>
 
 
-        {% if security_result %}
+        <!-- AWS SECURITY ANALYZER -->
+        <section class="upload-box">
+
+            <h2>🔐 AWS Security Analyzer</h2>
+
+            <p>Analyze architecture for potential security risks.</p>
+
+            <form action="{{ url_for('security') }}" method="POST">
+
+                <button type="submit">
+                    🔐 Analyze Security
+                </button>
+
+            </form>
+
+            {% if security_error %}
+                <p class="message">⚠️ {{ security_error }}</p>
+            {% endif %}
+
+
+            <!-- SECURITY RESULTS -->
+            {% if security_result %}
 
             <div class="security-result">
 
@@ -249,12 +388,12 @@
                 </h2>
 
                 <p>
-                    Resources Checked:
+                    <strong>Resources Checked:</strong>
                     {{ security_result.checked_resources }}
                 </p>
 
                 <p>
-                    Total Security Issues:
+                    <strong>Total Security Issues:</strong>
                     {{ security_result.total_issues }}
                 </p>
 
@@ -273,13 +412,20 @@
                     {{ security_result.low_risks }}
                 </p>
 
+
+                <!-- SECURITY ISSUES -->
                 <h3>Detected Security Issues</h3>
 
-                {% for issue in security_result.security_issues %}
+                {% if security_result.security_issues %}
+
+                    {% for issue in security_result.security_issues %}
 
                     <div class="card">
 
-                        <h4>{{ issue.service }}: {{ issue.resource }}</h4>
+                        <h4>
+                            {{ issue.service }}:
+                            {{ issue.resource }}
+                        </h4>
 
                         <p>
                             <strong>Risk:</strong>
@@ -298,9 +444,19 @@
 
                     </div>
 
-                {% endfor %}
+                    {% endfor %}
 
+                {% else %}
+
+                    <p>No security issues detected.</p>
+
+                {% endif %}
+
+
+                <!-- SECURITY RECOMMENDATIONS -->
                 <h3>Security Recommendations</h3>
+
+                {% if security_result.recommendations %}
 
                 <ul>
 
@@ -312,6 +468,12 @@
 
                 </ul>
 
+                {% else %}
+
+                    <p>No additional recommendations.</p>
+
+                {% endif %}
+
                 <p>
                     <strong>Status:</strong>
                     {{ security_result.status }}
@@ -319,55 +481,100 @@
 
             </div>
 
-        {% endif %}
+            {% endif %}
 
-    </section>
+        </section>
 
 
-    <!-- PROJECT FEATURES -->
+        <!-- PROJECT FEATURES -->
+        <h2>Project Features</h2>
 
-    <h2>Project Features</h2>
+        <section class="features">
 
-    <section class="features">
+            <div class="card">
 
-        <div class="card">
+                <h3>🤖 AI Detection</h3>
 
-            <h3>🤖 AI Detection</h3>
+                <p>
+                    Identify AWS services from architecture diagrams.
+                </p>
 
-            <p>Identify AWS services from architecture diagrams.</p>
+            </div>
 
-        </div>
+            <div class="card">
 
-        <div class="card">
+                <h3>⚙️ Terraform Generator</h3>
 
-            <h3>⚙️ Terraform Generator</h3>
+                <p>
+                    Generate Terraform infrastructure configuration.
+                </p>
 
-            <p>Generate Terraform infrastructure configuration.</p>
+            </div>
 
-        </div>
+            <div class="card">
 
-        <div class="card">
+                <h3>💰 Cost Estimator</h3>
 
-            <h3>💰 Cost Estimator</h3>
+                <p>
+                    Estimate monthly AWS infrastructure costs.
+                </p>
 
-            <p>Estimate monthly AWS infrastructure costs.</p>
+            </div>
 
-        </div>
+            <div class="card">
 
-        <div class="card">
+                <h3>🔐 Security Analysis</h3>
 
-            <h3>🔒 Security Analysis</h3>
+                <p>
+                    Identify potential cloud security issues.
+                </p>
 
-            <p>Identify potential cloud security issues.</p>
+            </div>
 
-        </div>
+        </section>
 
-    </section>
+    </main>
 
-</main>
 
-<script src="/static/script.js"></script>
+    <!-- JAVASCRIPT -->
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+
+    <script>
+        function copyTerraformCode() {
+
+            const code = document.getElementById("terraform-code");
+
+            if (!code) {
+                alert("No Terraform code available.");
+                return;
+            }
+
+            code.select();
+            code.setSelectionRange(0, code.value.length);
+
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(code.value)
+                    .then(() => {
+                        alert("Terraform code copied successfully!");
+                    })
+                    .catch(() => {
+                        alert("Unable to copy automatically. Please copy manually.");
+                    });
+            } else {
+                try {
+                    const copied = document.execCommand("copy");
+
+                    if (copied) {
+                        alert("Terraform code copied successfully!");
+                    } else {
+                        alert("Please copy the selected code manually.");
+                    }
+                } catch (error) {
+                    alert("Please copy the selected code manually.");
+                }
+            }
+        }
+    </script>
 
 </body>
-
 </html>
